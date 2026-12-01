@@ -11,7 +11,7 @@ After cleaning: 776,577 line items, 36,594 orders, 5,852 customers. See `results
 - **Cleaning:** removed duplicates, guest checkouts (no Customer ID), non-positive quantities/prices and non-product codes. Cancelled invoices were kept only to compute a return-rate feature.
 - **Leakage-safe design:** features use only data *before* a cutoff date; labels come from the 90 days *after*.
 - **Time-based split:** train snapshot (cutoff T-90 days) for model selection with 5-fold stratified CV; test snapshot (cutoff T) as a final hold-out from a later period.
-- **Features (RFM and more):** recency, frequency, monetary value, average order value, items per order, tenure, average days between orders, distinct products, recent order counts (30/90 days), return rate, UK flag.
+- **Features (RFM and more):** recency, frequency, monetary value, average order value, items per order, tenure, average days between orders, distinct products, recent order counts (30/90 days), cancelled invoices per order (named `return_rate` in the code, and can exceed 1), UK flag.
 - **Models:** Logistic Regression (log1p + scaling), Random Forest, Gradient Boosting, plus a dummy baseline.
 
 ## Results
@@ -44,7 +44,7 @@ Thresholds were chosen on out-of-fold predictions from the training snapshot onl
 
 ## Key findings
 1. All three models scored about 0.79 ROC-AUC on the test set, well above the 0.50 baseline. The differences between them are much smaller than the fold-to-fold variation in cross-validation, so I can't say one model is better. Logistic regression is a sensible choice because it is simpler and easier to interpret.
-2. Order frequency was by far the most important feature, followed by the average gap between orders, customer tenure and total spend. This fits intuition: customers who already buy often are the most likely to buy again. Recency was not among the top features, which I did not expect; it may overlap with other features such as recent order counts and the gap between orders, but I have not tested that.
+2. Recency (days since the last purchase) was by far the most important feature: shuffling it lowered Gradient Boosting's test ROC-AUC by about 0.12, roughly seven times the next feature, the average gap between orders (0.017). Total spend and order frequency followed at about 0.01 each. Some of these features overlap, so permutation importance may understate the individual contribution of correlated ones.
 3. Test scores were lower than cross-validation (ROC-AUC about 0.79 vs 0.82). Likely reasons: the test set is a later time period, and its window (September to December) covers the holiday season, when the repeat-buyer rate rises from 32% to 43.5%. The monthly revenue chart peaks in October and November, which supports the seasonality idea, but I have not tested it directly.
 4. At an assumed cost ratio of 3:1, simply contacting every customer (cost 0.565 per customer) beat Random Forest and Gradient Boosting; only logistic regression with a tuned threshold did better (0.522). Gradient Boosting had the lowest F1 at the default threshold despite a similar ROC-AUC, because it under-predicted repeat buyers (recall 0.45), which is a threshold problem and not a ranking problem. The F1-optimised threshold chosen on training data slightly lowered logistic regression's test F1 (0.672 to 0.654), because the test period behaves differently.
 

@@ -1,0 +1,5 @@
+step,rows_before,rows_removed,rows_after
+Drop exact duplicate rows,1067371,34335,1033036
+Drop rows with no Customer ID (guest checkouts),1033036,235151,797885
+Drop non-positive quantity or price,779495,70,779425
+"Drop non-product codes (postage, fees, manual adjustments)",779425,2848,776577

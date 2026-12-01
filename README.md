@@ -42,6 +42,18 @@ Thresholds were chosen on out-of-fold predictions from the training snapshot onl
 
 (Full tables in `results/`, plots in `figures/`.)
 
+### Backtest and recency-only baseline
+Logistic regression was retrained at four test cutoffs, 90 days apart (each trained on the snapshot 90 days earlier), and compared with ranking customers by recency alone. Run `%run -i extra_checks.py` after the notebook to reproduce.
+
+| Test cutoff | Repeat rate | ROC-AUC, recency only | ROC-AUC, logistic regression | Difference |
+|---|---|---|---|---|
+| 2010-12-14 | 30.2% | 0.719 | 0.785 | 0.066 |
+| 2011-03-14 | 35.2% | 0.732 | 0.782 | 0.050 |
+| 2011-06-12 | 32.3% | 0.776 | 0.820 | 0.044 |
+| 2011-09-10 | 43.5% | 0.762 | 0.791 | 0.029 |
+
+Recency alone is a strong baseline (average ROC-AUC about 0.75). The full model did better at all four cutoffs (average about 0.79), by 0.03 to 0.07. The gap was smallest at the latest cutoff.
+
 ## Key findings
 1. All three models scored about 0.79 ROC-AUC on the test set, well above the 0.50 baseline. The differences between them are much smaller than the fold-to-fold variation in cross-validation, so I can't say one model is better. Logistic regression is a sensible choice because it is simpler and easier to interpret.
 2. Recency (days since the last purchase) was by far the most important feature: shuffling it lowered Gradient Boosting's test ROC-AUC by about 0.12, roughly seven times the next feature, the average gap between orders (0.017). Total spend and order frequency followed at about 0.01 each. Some of these features overlap, so permutation importance may understate the individual contribution of correlated ones.
@@ -49,7 +61,7 @@ Thresholds were chosen on out-of-fold predictions from the training snapshot onl
 4. At an assumed cost ratio of 3:1, simply contacting every customer (cost 0.565 per customer) beat Random Forest and Gradient Boosting; only logistic regression with a tuned threshold did better (0.522). Gradient Boosting had the lowest F1 at the default threshold despite a similar ROC-AUC, because it under-predicted repeat buyers (recall 0.45), which is a threshold problem and not a ranking problem. The F1-optimised threshold chosen on training data slightly lowered logistic regression's test F1 (0.672 to 0.654), because the test period behaves differently.
 
 ## Limitations
-- Single cutoff pair; a rolling backtest would be more reliable.
+- The main results use one cutoff pair. The backtest covers only logistic regression at four cutoffs within about a year of data.
 - The cost ratio used for threshold tuning is assumed, not measured business data.
 - Thresholds were tuned on the training period but the test period has a higher repeat-buyer rate (seasonality), so they may not transfer perfectly.
 - Registered customers only (guest checkouts excluded).
